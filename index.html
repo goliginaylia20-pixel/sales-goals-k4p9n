@@ -283,7 +283,7 @@
   <div class="head">
     <h1>Центр управления</h1>
     <div class="sub">Расписание · продажи · выплаты</div>
-    <div class="sub" id="verline" style="opacity:.55;font-size:11px">версия 28 · касса, затем 7 поток</div>
+    <div class="sub" id="verline" style="opacity:.55;font-size:11px">версия 29 · касса, затем новогодний марафон</div>
     <div class="sub" id="syncline" style="opacity:.7;font-size:12px">цифры из GetCourse · загружаю…</div>
   </div>
 
@@ -347,6 +347,43 @@
     <div class="ts" id="tdsub">загружаю…</div>
     <div class="tl" id="tdlist"></div>
     <div class="tf" id="tdfoot"></div>
+  </section>
+
+  <!-- НОВОГОДНИЙ МАРАФОН «Нейропроектирование 2027» (с 16.12.2026) -->
+  <section class="stage" id="nycard">
+    <div class="st-head">
+      <div>
+        <span class="badge">🎄 Продажи идут</span>
+        <h2>Новогодний марафон</h2>
+        <div class="price">«Нейропроектирование 2027» · старт 25 декабря</div>
+      </div>
+      <div class="ringwrap">
+        <svg width="104" height="104" style="transform:rotate(-90deg)">
+          <defs><linearGradient id="ggNY" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#2BC7DE"/><stop offset="0.55" stop-color="#6A5BFF"/><stop offset="1" stop-color="#C740F0"/>
+          </linearGradient></defs>
+          <circle class="ring-bg" cx="52" cy="52" r="42" fill="none" stroke-width="11"></circle>
+          <circle class="ring-fg" id="ringNY" cx="52" cy="52" r="42" fill="none" stroke="url(#ggNY)" stroke-width="11" stroke-linecap="round"></circle>
+        </svg>
+        <div class="lbl"><b id="ringNYpct">0%</b><span>К ОПТИМУМУ</span></div>
+      </div>
+    </div>
+    <div class="crow"><div class="crow-lab">Тариф «Лёгкий старт» · <b>1 490 ₽</b></div><div class="crow-ctl" style="align-items:center"><b class="num" id="nyA" style="font-size:18px">0</b>&nbsp;мест</div></div>
+    <div class="crow"><div class="crow-lab">Тариф «Год на максимум» · <b>2 490 ₽</b></div><div class="crow-ctl" style="align-items:center"><b class="num" id="nyB" style="font-size:18px">0</b>&nbsp;мест</div></div>
+    <div class="revblock">
+      <div class="k">Участников · сумма оплат</div>
+      <div class="v num" id="revNY">0 ₽</div>
+      <div class="goal" id="recvNY">на счёт после комиссии —</div>
+    </div>
+    <div class="goalbar"><div class="gb-track"><div class="gb-fill" id="fillNY"></div>
+      <i class="tick" id="tNYmin"></i><i class="tick" id="tNYopt"></i><i class="tick" id="tNYmax"></i><i class="tick" id="tNYsup"></i></div></div>
+    <div class="tiers four">
+      <div class="tier min" id="tierNYmin"><div class="tn">Минимум</div><div class="tg num">100</div><div class="tp"></div></div>
+      <div class="tier opt" id="tierNYopt"><div class="tn">Оптимум</div><div class="tg num">300</div><div class="tp"></div></div>
+      <div class="tier max" id="tierNYmax"><div class="tn">Максимум</div><div class="tg num">500</div><div class="tp"></div></div>
+      <div class="tier sup" id="tierNYsup"><div class="tn">Супер-макс</div><div class="tg num">1000</div><div class="tp"></div></div>
+    </div>
+    <div class="pace"><div class="msg" id="msgNY"></div></div>
   </section>
 
   <!-- STAGE 2 · Основной курс · 7 поток -->
@@ -1208,6 +1245,23 @@ function renderPrepay(d){
  prepayLine("prepayG", d && d.course_7);
 }
 
+/* 16.12.2026 · Новогодний марафон: цели по участникам 100/300/500/1000 */
+const NYG={min:100,opt:300,max:500,sup:1000};
+function renderNY(d){
+ const n=d&&d.newyear; if(!n||!$("revNY"))return;
+ const db=d.dashboard||{}, p=n.paid||0;
+ $("nyA").textContent=db.nya||0; $("nyB").textContent=db.nyb||0;
+ $("revNY").textContent=p+" чел. · "+rub(n.revenue||0);
+ $("recvNY").innerHTML=(typeof n.received==="number"?"на счёт после комиссии <b>"+rub(n.received)+"</b>":"")+(n.pending?" · ждут оплаты: "+n.pending:"");
+ setRing("ringNY","ringNYpct",p/NYG.opt);
+ $("fillNY").style.width=Math.min(p/NYG.sup*100,100)+"%";
+ ["min","opt","max","sup"].forEach(k=>{$("tNY"+k).style.left=(k==="sup"?100:NYG[k]/NYG.sup*100)+"%";tierCard("tierNY"+k,"tNY"+k,NYG[k],p);});
+ const next=["min","opt","max","sup"].find(k=>p<NYG[k]);
+ const nm={min:"минимума",opt:"оптимума",max:"максимума",sup:"супер-максимума"};
+ $("msgNY").textContent=next?("До "+nm[next]+" ещё "+(NYG[next]-p)+" чел."):"Супер-максимум взят! 🎉";
+ $("msgNY").classList.toggle("win",!next);
+}
+
 async function pull(){
  try{
   const r=await fetch(FEED,{cache:"no-store"});
@@ -1217,7 +1271,7 @@ async function pull(){
    ["s1","s1b","n1a","n1b","n2a","n2b","n3a","n3b","n4a","n4b","n4c","n5a","n5b","n5c","n6a","n6b","n6c","n7a","n7b","n7c"].forEach(k=>{const v=d.dashboard[k];if(typeof v==="number")st[k]=v;});
    [["s1",d.tripwire],["s1b",d.tripwire_2],["B",d.course_1],["A",d.course_2],["C",d.course_3],["D",d.course_4],["E",d.course_5],["F",d.course_6],["G",d.course_7]]
      .forEach(([x,c])=>{if(c&&typeof c.revenue==="number"&&typeof c.paid==="number")FACT[x]={places:c.paid,rev:c.revenue,recv:(typeof c.received==="number"?c.received:null)};});
-   syncInputs();render();save();renderPrepay(d);renderToday(d);
+   syncInputs();render();save();renderPrepay(d);renderToday(d);renderNY(d);
    stamp("из GetCourse · обновлено "+(d.updated_at||"")+" МСК");
   }
  }catch(e){
