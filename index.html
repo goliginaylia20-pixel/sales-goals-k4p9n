@@ -283,7 +283,7 @@
   <div class="head">
     <h1>Центр управления</h1>
     <div class="sub">Расписание · продажи · выплаты</div>
-    <div class="sub" id="verline" style="opacity:.55;font-size:11px">версия 29 · касса, затем новогодний марафон</div>
+    <div class="sub" id="verline" style="opacity:.55;font-size:11px">версия 30 · касса, затем новогодний марафон</div>
     <div class="sub" id="syncline" style="opacity:.7;font-size:12px">цифры из GetCourse · загружаю…</div>
   </div>
 
@@ -1203,7 +1203,19 @@ document.addEventListener("input",e=>{const el=e.target;if(el.id&&el.id.indexOf(
 /* Автоподтягивание цифр из GetCourse.
    Сводку раз в 3 часа обновляет скрипт на сервере, здесь только читаем.
    Ручной ввод остаётся рабочим, но при следующей загрузке цифры перезапишутся. */
-const FEED="https://141-98-235-13.sslip.io/sales/sales-7fb6f2769140.json";
+const FEED="https://72-56-117-72.nip.io/sales/sales-7fb6f2769140.json";
+/* 16.12.2026: с телефона Юли 141.98 (sslip.io) не открывается — основной фид теперь на сервере Клодика, старый как запасной */
+const FEEDS=[FEED,"https://141-98-235-13.sslip.io/sales/sales-7fb6f2769140.json"];
+async function fetchFeed(){
+ for(const u of FEEDS){
+  try{
+   const ac=new AbortController(), t=setTimeout(()=>ac.abort(),8000);
+   const r=await fetch(u,{cache:"no-store",signal:ac.signal}); clearTimeout(t);
+   if(r.ok) return r;
+  }catch(e){}
+ }
+ throw new Error("нет связи");
+};
 function stamp(t){const el=$("syncline");if(!el)return;el.textContent=t;}
 function prepayLine(elId,c){
  const el=$(elId); if(!el) return;
@@ -1264,8 +1276,7 @@ function renderNY(d){
 
 async function pull(){
  try{
-  const r=await fetch(FEED,{cache:"no-store"});
-  if(!r.ok) throw new Error(r.status);
+  const r=await fetchFeed();
   const d=await r.json();
   if(d && d.dashboard){
    ["s1","s1b","n1a","n1b","n2a","n2b","n3a","n3b","n4a","n4b","n4c","n5a","n5b","n5c","n6a","n6b","n6c","n7a","n7b","n7c"].forEach(k=>{const v=d.dashboard[k];if(typeof v==="number")st[k]=v;});
